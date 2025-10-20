@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="sr">
+<head>
+<meta charset="utf-8" />
+<title>Greška pri slanju — Demo</title>
+<style>
+  body { font-family: Arial, sans-serif; background:#0b1020; color:#e6eef8; margin:0; display:flex; align-items:center; justify-content:center; height:100vh; }
+  .kontejner { width:820px; max-width:95%; background:#0f1724; border-radius:12px; box-shadow: 0 10px 40px rgba(0,0,0,0.6); padding:20px; }
+  h1 { margin:0 0 8px 0; font-size:20px; color:#ffd166; }
+  p { margin:6px 0; line-height:1.4; color:#cfe6ff; }
+  #log { background:#061028; border:1px solid rgba(255,255,255,0.04); padding:12px; height:220px; overflow:auto; white-space:pre-wrap; border-radius:6px; color:#ffb4b4; font-family: monospace; }
+  .dugmad { margin-top:12px; }
+  button { padding:8px 14px; border-radius:8px; border:none; cursor:pointer; font-weight:600; }
+  #start { background: linear-gradient(180deg,#ff7b7b,#d9534f); color:white; margin-right:8px; }
+  #stop  { background:#6c757d; color:white; }
+  .warning { display:flex; gap:10px; align-items:flex-start; margin-top:12px; background:linear-gradient(90deg, rgba(255,220,0,0.06), transparent); padding:12px; border-radius:8px; border:1px solid rgba(255,220,0,0.08); }
+  .tri { font-weight:900; color:#ffd166; font-size:20px; }
+  .running { animation: pulseBg 1s infinite alternate; }
+  @keyframes pulseBg { from { box-shadow: 0 10px 40px rgba(217, 83, 79, 0.08);} to { box-shadow: 0 10px 40px rgba(217, 83, 79, 0.28);} }
+  small { color:#9fb4d6; }
+</style>
+</head>
+<body>
+  <div class="kontejner" id="kontejner">
+    <h1>Greška pri slanju obrasca</h1>
+    <p>Izvinjavamo se — došlo je do problema prilikom slanja vašeg odgovora.</p>
+    <p><small>Mogući razlozi: prekid veze, privremeni problem servera ili nevažeći unos.</small></p>
+
+    <div id="log">Klikni <strong>Start</strong> da pokušaš ponovo ili da vidiš detalje greške.</div>
+
+    <div class="dugmad">
+      <button id="start">Start</button>
+      <button id="stop" disabled>Stop</button>
+    </div>
+
+    <div class="warning" id="warning" style="display:none;">
+      <div class="tri">⚠️</div>
+      <div>
+        <strong>Upozorenje o bezbednosti</strong>
+        <p style="margin:6px 0 0 0; color:#ffd6c2;">
+          Vaš nalog je možda kompromitovan.<br>
+          Otkrivena je sumnjiva aktivnost na vašem profilu i moguće je da su vaši podaci dostupni trećim licima.
+        </p>
+        <p style="margin:6px 0 0 0;"><small>Ako niste vi izvršili ovu radnju: odmah promenite lozinku i omogućite dvofaktorsku autentifikaciju.</small></p>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const startBtn = document.getElementById('start');
+  const stopBtn  = document.getElementById('stop');
+  const log = document.getElementById('log');
+  const kontejner = document.getElementById('kontejner');
+  const warning = document.getElementById('warning');
+
+  let interval = null;
+  let count = 0;
+
+  function appendLine(text) {
+    log.textContent += text + '\\n';
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = "sine";
+      o.frequency.value = 440 + Math.random()*200;
+      g.gain.value = 0.02;
+      o.connect(g);
+      g.connect(ctx.destination);
+      o.start();
+      setTimeout(()=>{ o.stop(); ctx.close(); }, 100);
+    } catch(e){ /* audio not supported */ }
+  }
+
+  startBtn.addEventListener('click', () => {
+    if (interval) return;
+    startBtn.disabled = true;
+    stopBtn.disabled = false;
+    warning.style.display = 'block';
+    kontejner.classList.add('running');
+
+    appendLine("Slanje odgovora... Pokušavam ponovo.");
+    appendLine("Status: Greška 500 — Interna greška servera");
+    appendLine("Detalji: Nevažeći odgovor ili prekid veze.");
+    appendLine("-----");
+
+    interval = setInterval(() => {
+      count++;
+      appendLine("error " + count + " — zahtev nije obrađen");
+      playBeep();
+      if (count === 6) appendLine("⚠️ Upozorenje: Neobična aktivnost detektovana na nalogu.");
+      if (count === 12) appendLine("Molimo: promenite lozinku i omogućite 2FA.");
+      if (count >= 2000) { clearInterval(interval); interval = null; appendLine("Automatski zaustavljeno nakon velikog broja poruka."); startBtn.disabled = false; stopBtn.disabled = true; kontejner.classList.remove('running'); }
+    }, 300);
+  });
+
+  stopBtn.addEventListener('click', () => {
+    if (interval) {
+      clearInterval(interval);
+      interval = null;
+      appendLine("Prekinuto od strane korisnika.");
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      kontejner.classList.remove('running');
+    }
+  });
+</script>
+</body>
+</html>
